@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הלוח הגרפי שלי | ריבּי הלפרין</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=400;700;900&family=Assistant:wght=300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --pink-primary: #FF69B4;
+            --pink-light: #FCE4EC;
+            --green-primary: #90EE90;
+            --green-light: #E8F5E9;
+            --dark-accent: #2D3436;
+        }
+
+        body {
+            font-family: 'Assistant', 'Inter', sans-serif;
+            background-color: var(--green-light);
+            color: var(--dark-accent);
+            overflow-x: hidden;
+            cursor: none; /* Custom trail cursor active globally */
+        }
+
+        /* Trail Canvas */
+        #cursor-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 32px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.04);
+        }
+
+        .nav-link {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            right: 0;
+            width: 0;
+            height: 3px;
+            background: var(--pink-primary);
+            transition: width 0.3s;
+        }
+
+        .nav-link:hover:after {
+            width: 100%;
+        }
+
+        .hero-gradient {
+            background: linear-gradient(135deg, var(--pink-light) 0%, #ffffff 100%);
+            border-radius: 50px;
+        }
+
+        .art-img-container {
+            position: relative;
+            border-radius: 28px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+            background: #fff;
+            aspect-ratio: 1.1;
+        }
+
+        .art-img-container:hover {
+            transform: scale(1.04) translateY(-6px);
+            box-shadow: 0 20px 40px rgba(255, 105, 180, 0.15);
+        }
+
+        .art-img-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 40%, rgba(255, 105, 180, 0.1));
+            pointer-events: none;
+        }
+
+        /* Brush cursor style for canvas area */
+        .brush-cursor {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='%23FF69B4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m12 19 7-7 3 3-7 7-3-3z'/><path d='m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z'/></svg>") 2 22, auto !important;
+        }
+
+        /* Cable dragging styles */
+        .drag-handle {
+            cursor: grab;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0px rgba(59, 130, 246, 0.6); }
+            100% { box-shadow: 0 0 0 20px rgba(59, 130, 246, 0); }
+        }
+        .port-glow {
+            animation: pulse-glow 1.2s infinite;
+            border: 3px solid #3b82f6 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="cursor-canvas"></canvas>
+
+    <!-- Main Navigation Bar (RTL Adjusted: Links Right, Logo Left) -->
+    <nav class="fixed top-0 w-full z-50 p-5 flex flex-row justify-between items-center px-8 md:px-16 glass-card rounded-none border-t-0 border-x-0">
+        <!-- Navigation Links on the Right -->
+        <div class="flex gap-8 md:gap-12 text-lg font-black">
+            <a href="#home" onclick="showPage('home')" class="nav-link text-gray-800">בית</a>
+            <a href="#about" onclick="showPage('about')" class="nav-link text-gray-800">אודות</a>
+            <a href="#studio" onclick="showPage('studio')" class="nav-link text-gray-800">הסטודיו</a>
+        </div>
+
+        <!-- Logo on the Left -->
+        <div class="text-2xl font-black text-pink-500 tracking-tight cursor-pointer hover:scale-105 transition-transform" onclick="showPage('home')">
+            הלוח הגרפי שלי
+        </div>
+    </nav>
+
+    <main id="content-area" class="pt-24 min-h-screen">
+        
+        <!-- Home Page Section -->
+        <section id="page-home" class="page-section px-6 md:px-20 py-8">
+            <div class="hero-gradient p-12 md:p-20 mb-16 flex flex-col items-center text-center shadow-sm relative overflow-hidden">
+                <!-- Background ambient design blobs -->
+                <div class="absolute -top-10 -left-10 w-40 h-40 bg-pink-200 rounded-full blur-3xl opacity-40"></div>
+                <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-green-200 rounded-full blur-3xl opacity-40"></div>
+                
+                <h1 class="text-5xl md:text-8xl font-black text-gray-900 mb-6 leading-tight tracking-tight w-full max-w-6xl">
+                    הלוח הגרפי <span class="text-pink-500">שלי</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-700 max-w-3xl leading-relaxed font-semibold">
+                    המקום שבו הדמיון פוגש את המסך. מסע קטן לתוך הכלי שמאפשר לי לצבוע את העולם.
+                </p>
+            </div>
+
+            <!-- THREE FACTS SECTION -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 mb-20">
+                
+                <!-- Fact 1: History -->
+                <div class="flex flex-col gap-5 bg-white/40 p-6 rounded-[36px] border border-white/50 shadow-sm">
+                    <div class="art-img-container">
+                        <!-- Loaded history image from user upload -->
+                        <img src="images/history.jpeg" 
+                             alt="קצת היסטוריה" 
+                             class="w-full h-full object-cover animate-fade-in"
+                             onerror="this.onerror=null; this.src='https://placehold.co/600x600/ffd1dc/ff69b4?text=History+Image';">
+                        <div class="art-img-overlay"></div>
+                    </div>
+                    <h3 class="text-2xl font-black text-pink-600">קצת היסטוריה</h3>
+                    <p class="text-lg leading-relaxed text-gray-700 font-medium">לוחות גרפיים התפתחו ממכשירים מגושמים לשימוש הנדסי למסכי מגע רגישים שמדמים ציור על נייר בדיוק מושלם.</p>
+                </div>
+                
+                <!-- Fact 2: Uses -->
+                <div class="flex flex-col gap-5 bg-white/40 p-6 rounded-[36px] border border-white/50 shadow-sm">
+                    <div class="art-img-container">
+                        <!-- Loaded uses image from user upload -->
+                        <img src="images/uses.jpeg" 
+                             alt="שימושים בימינו" 
+                             class="w-full h-full object-cover animate-fade-in"
+                             onerror="this.onerror=null; this.src='https://placehold.co/600x600/e8f5e9/2ecc71?text=Uses+Image';">
+                        <div class="art-img-overlay"></div>
+                    </div>
+                    <h3 class="text-2xl font-black text-green-600">שימושים בימינו</h3>
+                    <p class="text-lg leading-relaxed text-gray-700 font-medium">היום הלוחות הם הלב של תעשיות הקולנוע, הקומיקס והעיצוב, ומאפשרים ליצור עולמות שלמים בקצות האצבעות.</p>
+                </div>
+                
+                <!-- Fact 3: Comparison -->
+                <div class="flex flex-col gap-5 bg-white/40 p-6 rounded-[36px] border border-white/50 shadow-sm">
+                    <div class="art-img-container">
+                        <!-- Loaded comparison image from user upload -->
+                        <img src="images/comparison.jpeg" 
+                             alt="טאבלט או לוח" 
+                             class="w-full h-full object-cover animate-fade-in"
+                             onerror="this.onerror=null; this.src='https://placehold.co/600x600/fff9db/f59f00?text=Comparison+Image';">
+                        <div class="art-img-overlay"></div>
+                    </div>
+                    <h3 class="text-2xl font-black text-amber-500">טאבלט או לוח?</h3>
+                    <p class="text-lg leading-relaxed text-gray-700 font-medium">ההבדל העיקרי הוא ברמת הדיוק והלחץ. לוח גרפי עם מסך מציע תחושה טבעית של קשר עין-יד שאין בשום טאבלט רגיל.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Page Section -->
+        <section id="page-about" class="page-section hidden px-6 md:px-20 py-8 mb-16">
+            <div class="glass-card p-8 md:p-16 flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <!-- Left Side: Image container -->
+                <div class="w-full lg:w-1/2 flex justify-center">
+                    <div class="relative w-full max-w-md aspect-square rounded-[40px] overflow-hidden border-8 border-white shadow-2xl group">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-pink-200 to-green-100 opacity-40"></div>
+                        
+                        <!-- Main About Photo loaded from your incredible workspace image -->
+                        <img src="images/ribi.jpeg" 
+                             alt="ריבּי הלפרין" 
+                             id="about-photo"
+                             class="w-full h-full object-cover relative z-10 transition-transform duration-500 group-hover:scale-110"
+                             onerror="this.onerror=null; this.src='https://placehold.co/600x600/ffd1dc/ff69b4?text=Ribby+Photo';">
+                        
+                        <div class="absolute inset-0 border-[15px] border-white/20 rounded-[40px] z-20 pointer-events-none"></div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Beautiful Bio Text -->
+                <div class="flex-1 text-right">
+                    <h2 class="text-5xl md:text-6xl font-black text-gray-900 mb-6 leading-tight">
+                        היי, אני ריבּי <br><span class="text-green-500">ואני אוהבת לצייר.</span>
+                    </h2>
+                    <p class="text-xl md:text-2xl text-gray-700 leading-relaxed mb-8 font-medium">
+                        אני לומדת בבצלאל במחלקה לתקשורת חזותית ואחד הדברים האהובים עליי בעולם זה איור. 
+                        כבר שנים שאני מאיירת לעצמי, ללקוחות ולטור הקומיקס החודשי שלי שעוד מעט חוגג שנתיים! 
+                        אני שמחה להכיר לכם את אחד הכלים שמשמשים אותי הכי הרבה כדי להביא לידי ביטוי את כל זה: הלוח הגרפי שלי. 
+                        מאז שרכשתי אותו למדתי כל כך הרבה דברים חדשים והתאהבתי לגמרי.
+                    </p>
+                    <div class="flex flex-wrap gap-3 text-sm font-black">
+                        <span class="px-6 py-2.5 bg-pink-500 text-white rounded-full shadow-md hover:scale-105 transition-transform">#איור</span>
+                        <span class="px-6 py-2.5 bg-green-500 text-white rounded-full shadow-md hover:scale-105 transition-transform">#קומיקס</span>
+                        <span class="px-6 py-2.5 bg-blue-500 text-white rounded-full shadow-md hover:scale-105 transition-transform">#בצלאל</span>
+                        <span class="px-6 py-2.5 bg-yellow-400 text-white rounded-full shadow-md hover:scale-105 transition-transform">#עיצוב</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Studio/Interactive Game Section -->
+        <section id="page-studio" class="page-section hidden px-6 md:px-20 py-8 mb-16 text-center">
+            <h2 class="text-4xl md:text-5xl font-black mb-4">ברוכות הבאות לסטודיו שלי</h2>
+            <p id="studio-instruction" class="text-xl md:text-2xl mb-10 text-pink-600 font-black bg-white/70 inline-block px-8 py-3 rounded-full shadow-sm border border-pink-100">
+                שלב 1: גררי את כבל ה-USB הכחול מהמחשב אל שקע הלוח (המסומן בהילה) כדי להפעיל אותו!
+            </p>
+
+            <div id="drawing-tablet-container" class="relative max-w-5xl mx-auto h-[550px] flex items-center justify-center bg-white/30 rounded-[48px] border border-white/40 shadow-inner p-4">
+                
+                <!-- Dynamic Cable SVG Line to show physical cable bending -->
+                <svg id="cable-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20">
+                    <path id="cable-path" d="" stroke="#3b82f6" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="10 2" class="animate-[dash_2s_linear_infinite]" />
+                    <style>
+                        @keyframes dash {
+                            to { stroke-dashoffset: -20; }
+                        }
+                    </style>
+                </svg>
+
+                <!-- The Computer (Source of Cable on the right) -->
+                <div class="pc-source absolute -right-16 top-1/2 -translate-y-1/2 w-44 h-48 bg-slate-100 rounded-[36px] flex flex-col items-center justify-center border-4 border-white shadow-lg z-10 hidden md:flex">
+                    <div class="w-20 h-1.5 bg-slate-200 rounded mb-3"></div>
+                    <div class="w-14 h-10 bg-slate-300 rounded-lg flex items-center justify-center text-slate-400 text-xs font-bold">PC</div>
+                    
+                    <!-- THE DRAGGABLE CABLE HANDLE -->
+                    <div id="cable-handle" class="absolute left-2 top-1/2 -translate-y-1/2 w-20 h-10 bg-blue-500 rounded-xl drag-handle flex items-center justify-center text-white text-xs font-black shadow-md z-40 select-none">
+                        USB 🔌
+                    </div>
+                </div>
+
+                <!-- Touch Alternative Button for Mobile/No-mouse environments -->
+                <button id="mobile-skip-btn" onclick="completeStep1()" class="absolute bottom-4 left-4 bg-blue-500 hover:bg-blue-600 text-white px-5 py-2.5 rounded-full font-black text-sm shadow-md block md:hidden z-50">
+                    לחצי לחיבור מהיר 🔌
+                </button>
+
+                <!-- The Wacom Tablet Frame -->
+                <div id="tablet-screen" class="w-full h-full max-w-3xl bg-zinc-900 border-[16px] border-zinc-800 rounded-[44px] relative shadow-[0_25px_60px_rgba(0,0,0,0.35)] overflow-hidden transition-all duration-300">
+                    
+                    <div id="tablet-content" class="w-full h-full relative">
+                        <!-- Step 1: Off State -->
+                        <div id="screen-off" class="w-full h-full bg-stone-950 flex flex-col items-center justify-center">
+                            <div class="text-zinc-700 animate-bounce text-6xl mb-4">🔌</div>
+                            <p class="text-zinc-500 font-bold text-lg">מחכה לחיבור כבל ה-USB...</p>
+                        </div>
+
+                        <!-- Step 2: OS Active, Waiting for Program Click -->
+                        <div id="screen-os" class="hidden w-full h-full bg-slate-900 p-8 flex flex-col items-center justify-center gap-6">
+                            <div id="csp-icon" class="w-28 h-28 bg-gradient-to-br from-blue-400 to-indigo-600 rounded-[28px] flex flex-col items-center justify-center cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-all border-4 border-white/20">
+                                <span class="text-white font-black text-4xl leading-none">CSP</span>
+                                <span class="text-white/80 font-bold text-xs mt-1">Paint</span>
+                            </div>
+                            <p class="text-white font-extrabold text-lg opacity-90">הלוח פועל! לחצי על סמל התוכנה כדי להתחיל לצייר</p>
+                        </div>
+
+                        <!-- Step 3: Drawing Canvas Active -->
+                        <div id="screen-draw" class="hidden w-full h-full bg-white brush-cursor relative">
+                            <!-- Canvas Tools -->
+                            <div class="absolute top-4 left-4 right-4 flex justify-between items-center z-20 bg-white/90 backdrop-blur p-3 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex gap-3 items-center">
+                                    <div class="color-picker w-8 h-8 bg-black rounded-full border-2 border-gray-200 cursor-pointer shadow-sm hover:scale-110 transition-transform" onclick="setDrawColor('#000000', this)"></div>
+                                    <div class="color-picker w-8 h-8 bg-pink-500 rounded-full border-2 border-gray-200 cursor-pointer shadow-sm hover:scale-110 transition-transform" onclick="setDrawColor('#FF69B4', this)"></div>
+                                    <div class="color-picker w-8 h-8 bg-green-500 rounded-full border-2 border-gray-200 cursor-pointer shadow-sm hover:scale-110 transition-transform" onclick="setDrawColor('#2ECC71', this)"></div>
+                                    <div class="color-picker w-8 h-8 bg-sky-500 rounded-full border-2 border-gray-200 cursor-pointer shadow-sm hover:scale-110 transition-transform" onclick="setDrawColor('#3498DB', this)"></div>
+                                </div>
+                                <button onclick="clearCanvas()" class="px-5 py-2 bg-zinc-900 text-white font-black text-sm rounded-xl hover:bg-black shadow-sm transition-all active:scale-95">נקה הכל 🧹</button>
+                            </div>
+                            
+                            <!-- Drawing Canvas Element -->
+                            <canvas id="main-drawing-canvas" class="w-full h-full block"></canvas>
+                            
+                            <!-- Save/Share trigger -->
+                            <button onclick="shareArt()" class="absolute bottom-4 right-4 bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-full font-black text-md shadow-md hover:scale-105 transition-all">שיתוף האיור ✨</button>
+                        </div>
+                    </div>
+
+                    <!-- Port Detection Area (Right Edge of Tablet) -->
+                    <div id="usb-port" class="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-16 bg-zinc-800 rounded-l-md border-l border-zinc-700 flex items-center justify-center">
+                        <div class="w-1.5 h-8 bg-blue-500/50 rounded-full"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Content matching user requested credits -->
+    <footer class="p-12 text-center text-gray-500 font-extrabold border-t border-gray-200 mt-12 bg-white/20">
+        נוצר על ידי ריבּי הלפרין במסגרת קורס מיומנויות דיגיטליות | בצלאל, 2026
+    </footer>
+
+    <script>
+        // Page switching mechanism
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.add('hidden'));
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+            window.scrollTo(0, 0);
+            
+            if(pageId === 'studio') {
+                initStudioLogic();
+            } else {
+                isDrawingMode = false; // Enable trail on non-studio pages
+            }
+        }
+
+        // --- Custom Cursor Trail Logic ---
+        const cursorCanvas = document.getElementById('cursor-canvas');
+        const ctx = cursorCanvas.getContext('2d');
+        let points = [];
+        const maxPoints = 20;
+        let isDrawingMode = false; // Deactivates trail in active canvas studio
+
+        window.addEventListener('resize', () => {
+            cursorCanvas.width = window.innerWidth;
+            cursorCanvas.height = window.innerHeight;
+        });
+        window.dispatchEvent(new Event('resize'));
+
+        window.addEventListener('mousemove', (e) => {
+            if(!isDrawingMode) {
+                points.push({ x: e.clientX, y: e.clientY, age: 0 });
+            }
+        });
+
+        // Touch support trail
+        window.addEventListener('touchmove', (e) => {
+            if(!isDrawingMode && e.touches.length > 0) {
+                points.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, age: 0 });
+            }
+        });
+
+        function animateCursor() {
+            ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+            
+            if (!isDrawingMode && points.length > 1) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#FF69B4';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+                    p.age++;
+                    if (i === 0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                }
+                ctx.stroke();
+            }
+
+            points = points.filter(p => p.age < maxPoints);
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // --- Drag and Drop USB Cable Logic ---
+        function initStudioLogic() {
+            const handle = document.getElementById('cable-handle');
+            const port = document.getElementById('usb-port');
+            const path = document.getElementById('cable-path');
+            if(!handle || !port) return;
+            
+            let isDragging = false;
+
+            // Reset positioning on load
+            handle.style.left = '8px';
+            handle.style.top = '50%';
+            updateCableLine();
+            
+            // Mouse Drag events
+            handle.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                port.classList.add('port-glow');
+            });
+
+            // Touch Drag events for tablets/mobiles
+            handle.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                port.classList.add('port-glow');
+            }, {passive: true});
+
+            window.addEventListener('mouseup', (e) => {
+                if(!isDragging) return;
+                isDragging = false;
+                port.classList.remove('port-glow');
+                checkConnection();
+            });
+
+            window.addEventListener('touchend', (e) => {
+                if(!isDragging) return;
+                isDragging = false;
+                port.classList.remove('port-glow');
+                checkConnection();
+            }, {passive: true});
+
+            window.addEventListener('mousemove', (e) => {
+                if(isDragging) {
+                    const parentRect = handle.parentElement.getBoundingClientRect();
+                    const newX = e.clientX - parentRect.left - 40;
+                    const newY = e.clientY - parentRect.top - 20;
+                    
+                    // Constrain cable stretching bounds
+                    handle.style.left = newX + 'px';
+                    handle.style.top = newY + 'px';
+                    
+                    updateCableLine();
+
+                    // Visual feedback proximity
+                    const portRect = port.getBoundingClientRect();
+                    const handleRect = handle.getBoundingClientRect();
+                    const dist = Math.hypot(handleRect.left - portRect.left, handleRect.top - portRect.top);
+                    if(dist < 120) {
+                        port.style.background = '#3b82f6';
+                    } else {
+                        port.style.background = '';
+                    }
+                }
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if(isDragging && e.touches.length > 0) {
+                    const parentRect = handle.parentElement.getBoundingClientRect();
+                    const newX = e.touches[0].clientX - parentRect.left - 40;
+                    const newY = e.touches[0].clientY - parentRect.top - 20;
+                    
+                    handle.style.left = newX + 'px';
+                    handle.style.top = newY + 'px';
+                    
+                    updateCableLine();
+                }
+            }, {passive: true});
+
+            function updateCableLine() {
+                const rectContainer = document.getElementById('drawing-tablet-container').getBoundingClientRect();
+                const pc = document.querySelector('.pc-source');
+                if(!pc) return;
+                
+                const rectPC = pc.getBoundingClientRect();
+                const rectHandle = handle.getBoundingClientRect();
+                
+                // Relatives coords
+                const startX = (rectPC.left + 20) - rectContainer.left;
+                const startY = (rectPC.top + rectPC.height / 2) - rectContainer.top;
+                
+                const endX = (rectHandle.left + rectHandle.width / 2) - rectContainer.left;
+                const endY = (rectHandle.top + rectHandle.height / 2) - rectContainer.top;
+                
+                // Dynamic hanging curves for gorgeous realism
+                const ctrlX = (startX + endX) / 2;
+                const ctrlY = Math.max(startY, endY) + 120;
+                
+                path.setAttribute('d', `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`);
+            }
+
+            function checkConnection() {
+                const portRect = port.getBoundingClientRect();
+                const handleRect = handle.getBoundingClientRect();
+                
+                // Detection collision - extremely generous so they connect easily
+                const dx = Math.abs((handleRect.left + handleRect.width/2) - (portRect.left + portRect.width/2));
+                const dy = Math.abs((handleRect.top + handleRect.height/2) - (portRect.top + portRect.height/2));
+
+                if(dx < 140 && dy < 140) {
+                    completeStep1();
+                } else {
+                    // Snap back instantly
+                    handle.style.left = '8px';
+                    handle.style.top = '50%';
+                    updateCableLine();
+                }
+            }
+        }
+
+        // STEP 1 COMPLETE: Turn OS On
+        function completeStep1() {
+            const handle = document.getElementById('cable-handle');
+            if (handle) {
+                handle.style.left = '-15px'; // connected visually on tablet side
+                handle.style.top = '50%';
+                handle.classList.remove('drag-handle');
+                handle.style.pointerEvents = 'none';
+                handle.classList.add('opacity-0', 'transition-opacity');
+            }
+            
+            // Hide the cable path
+            const path = document.getElementById('cable-path');
+            if(path) path.setAttribute('d', '');
+
+            document.getElementById('screen-off').classList.add('hidden');
+            document.getElementById('screen-os').classList.remove('hidden');
+            document.getElementById('studio-instruction').innerText = "הושלם! כעת לחצי על סמל התוכנה של Clip Studio Paint בתוך הלוח כדי לפתוח אותה";
+            
+            document.getElementById('csp-icon').onclick = () => {
+                completeStep2();
+            };
+        }
+
+        // STEP 2 COMPLETE: Open CSP & Start Drawing
+        function completeStep2() {
+            document.getElementById('screen-os').classList.add('hidden');
+            document.getElementById('screen-draw').classList.remove('hidden');
+            document.getElementById('studio-instruction').innerText = "מוכנה לצייר! תנועה איטית = קו עבה, תנועה מהירה = קו דק. נסי זאת!";
+            
+            isDrawingMode = true; // Turn off global mouse trail
+            points = []; // Reset global points array
+            
+            initDrawing();
+        }
+
+        // --- Drawing Logic on Tablet Canvas ---
+        let drawColor = '#000000';
+        function setDrawColor(c, element) { 
+            drawColor = c; 
+            // Add ring around active picker
+            document.querySelectorAll('.color-picker').forEach(p => p.classList.remove('ring-4', 'ring-pink-300'));
+            if(element) element.classList.add('ring-4', 'ring-pink-300');
+        }
+
+        function initDrawing() {
+            const canvas = document.getElementById('main-drawing-canvas');
+            const dctx = canvas.getContext('2d');
+            
+            // Adjust canvas sizing to match tablet screen container dimensions
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            let drawing = false;
+            let lastX = 0, lastY = 0;
+            let lastTime = 0;
+
+            // Draw start
+            function startDrawing(x, y) {
+                drawing = true;
+                const r = canvas.getBoundingClientRect();
+                lastX = x - r.left;
+                lastY = y - r.top;
+                lastTime = Date.now();
+            }
+
+            // Draw move
+            function draw(x, y) {
+                if (!drawing) return;
+
+                const r = canvas.getBoundingClientRect();
+                const currentX = x - r.left;
+                const currentY = y - r.top;
+                const currentTime = Date.now();
+                
+                // Calculate speed to dynamically change brush thickness
+                const dist = Math.sqrt(Math.pow(currentX - lastX, 2) + Math.pow(currentY - lastY, 2));
+                const timeDiff = currentTime - lastTime;
+                const speed = dist / (timeDiff || 1);
+
+                // Smooth line width based on speed: slower is thicker, faster is thinner
+                let targetWidth = 14 / (1 + speed * 0.7);
+                if (targetWidth < 2) targetWidth = 2;
+                if (targetWidth > 16) targetWidth = 16;
+
+                dctx.beginPath();
+                dctx.strokeStyle = drawColor;
+                dctx.lineWidth = targetWidth;
+                dctx.lineCap = 'round';
+                dctx.lineJoin = 'round';
+                
+                // Smooth drawing logic
+                dctx.moveTo(lastX, lastY);
+                dctx.lineTo(currentX, currentY);
+                dctx.stroke();
+
+                lastX = currentX;
+                lastY = currentY;
+                lastTime = currentTime;
+            }
+
+            // Mouse interaction
+            canvas.addEventListener('mousedown', (e) => startDrawing(e.clientX, e.clientY));
+            canvas.addEventListener('mousemove', (e) => draw(e.clientX, e.clientY));
+            window.addEventListener('mouseup', () => drawing = false);
+
+            // Touch interaction
+            canvas.addEventListener('touchstart', (e) => {
+                if(e.touches.length > 0) {
+                    startDrawing(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, {passive: true});
+            canvas.addEventListener('touchmove', (e) => {
+                if(e.touches.length > 0) {
+                    draw(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, {passive: true});
+            window.addEventListener('touchend', () => drawing = false);
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('main-drawing-canvas');
+            const dctx = canvas.getContext('2d');
+            dctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Custom alert dialog for art sharing
+        function shareArt() {
+            const feedback = document.createElement('div');
+            feedback.className = "fixed inset-0 bg-black/60 backdrop-blur-md z-[200] flex items-center justify-center p-6";
+            feedback.innerHTML = `
+                <div class="glass-card p-10 text-center max-w-md mx-auto">
+                    <h3 class="text-3xl font-black mb-4">איזה יופי של יצירה! 🎨</h3>
+                    <p class="text-lg text-gray-700 mb-8 font-semibold">האיור המדהים שלך נשמר בהצלחה בגלריה הדמיונית שלנו בבצלאל!</p>
+                    <button onclick="this.closest('div').parentElement.remove()" class="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-10 py-3.5 rounded-full font-black shadow-lg hover:scale-105 transition-all">סגור והמשך</button>
+                </div>
+            `;
+            document.body.appendChild(feedback);
+        }
+
+        window.onload = () => {
+            showPage('home');
+        };
+    </script>
+</body>
+</html>
